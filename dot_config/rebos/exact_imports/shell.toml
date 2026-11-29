@@ -23,8 +23,6 @@ items = [
     "bat",
     "bat-extras",
     "lsd",
-    "dua-cli",
-    "ncdu",
     "doggo",
     "atuin",
     "glow",

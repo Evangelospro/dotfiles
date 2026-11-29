@@ -1,0 +1,31 @@
+#!/bin/sh
+# xdg-open that notifies when the default app from mimeapps.list is not installed.
+target=$1
+[ -n "$target" ] || exec /usr/bin/xdg-open "$@"
+
+case $target in
+    *://*) mime=x-scheme-handler/${target%%://*} ;;
+    *) mime=$(xdg-mime query filetype "$target") ;;
+esac
+# Read mimeapps.list directly: xdg-mime silently skips uninstalled apps, which is the case to report.
+desktop=$(awk -F= -v m="$mime" '/^\[/ { s = ($0 == "[Default Applications]") } s && $1 == m { split($2, a, ";"); print a[1]; exit }' "${XDG_CONFIG_HOME:-$HOME/.config}/mimeapps.list" 2>/dev/null)
+[ -n "$desktop" ] || exec /usr/bin/xdg-open "$@"
+
+app=
+for dir in "${XDG_DATA_HOME:-$HOME/.local/share}/applications" /usr/local/share/applications /usr/share/applications; do
+    if [ -f "$dir/$desktop" ]; then
+        app=$dir/$desktop
+        break
+    fi
+done
+
+# shortcut: takes the first Exec word, no env-prefixed or quoted Exec lines, upgrade if such an app appears
+bin=
+[ -n "$app" ] && bin=$(sed -n 's/^Exec=//p' "$app" | head -n1)
+bin=${bin%% *}
+
+if [ -z "$app" ] || ! command -v "$bin" >/dev/null 2>&1; then
+    notify-send -u critical -a xdg-open "Can't open $target" "$desktop is not installed (${bin:-no launcher found})"
+    exit 1
+fi
+exec /usr/bin/xdg-open "$@"

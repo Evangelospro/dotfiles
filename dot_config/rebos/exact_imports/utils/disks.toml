@@ -1,9 +1,10 @@
 [managers.system]
 items = [
-    "qdirstat",
     "partitionmanager",
     "krokiet-bin",
     "udiskie",
+    "dua-cli",
+    "ncdu",
 ]
 
 [managers.systemd-user]
