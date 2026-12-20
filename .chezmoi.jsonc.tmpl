@@ -7,9 +7,20 @@
 {{- end -}}
 {{- $isHacking := promptBoolOnce . "isHacking" "Is this computer going to be used for Hacking and CTFs?" -}}
 {{- $isAsus := promptBoolOnce . "isAsus" "Is this an Asus computer" -}}
-{{- $isNvidiaGPU := promptBoolOnce . "isNvidiaGPU" "Does this computer have an Nvidia GPU" -}}
-{{- $isIntelGPU := promptBoolOnce . "isIntelGPU" "Does this computer have an Intel GPU" -}}
-{{- $isAmdGPU := promptBoolOnce . "isAmdGPU" "Does this computer have an AMD GPU" -}}
+{{- /* GPU vendors auto-detected from lspci; falls back to prompting when lspci is missing */ -}}
+{{- $isNvidiaGPU := false -}}
+{{- $isIntelGPU := false -}}
+{{- $isAmdGPU := false -}}
+{{- if lookPath "lspci" -}}
+{{-   $gpus := join "\n" (regexFindAll "(?m)^.*(VGA|3D|Display).*$" (output "lspci") -1) -}}
+{{-   $isNvidiaGPU = contains "NVIDIA" $gpus -}}
+{{-   $isIntelGPU = contains "Intel" $gpus -}}
+{{-   $isAmdGPU = or (contains "AMD" $gpus) (contains "ATI" $gpus) -}}
+{{- else -}}
+{{-   $isNvidiaGPU = promptBoolOnce . "isNvidiaGPU" "Does this computer have an Nvidia GPU" -}}
+{{-   $isIntelGPU = promptBoolOnce . "isIntelGPU" "Does this computer have an Intel GPU" -}}
+{{-   $isAmdGPU = promptBoolOnce . "isAmdGPU" "Does this computer have an AMD GPU" -}}
+{{- end -}}
 
 {{- /* auto-detected: CPU vendor, and laptop with Nvidia dGPU + another GPU (hybrid) */ -}}
 {{- $isIntelCPU := and (stat "/proc/cpuinfo") (contains "GenuineIntel" (include "/proc/cpuinfo")) -}}
@@ -123,15 +134,6 @@
                     "command": "vlc",
                     "class": "vlc"
                 }
-            },
-            "notes": {
-                "description": "Open the notes app",
-                "keybinding": "MOD .. ' + N'",
-                "linux": {
-                    "name": "obsidian",
-                    "command": "obsidian",
-                    "class": "obsidian"
-                },
             },
             "burp": {
                 "description": "Open Burp Suite",

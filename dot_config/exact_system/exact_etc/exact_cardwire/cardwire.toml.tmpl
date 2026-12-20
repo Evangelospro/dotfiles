@@ -1,5 +1,8 @@
 auto_apply_gpu_state = true
 experimental_nvidia_block = true
-battery_auto_switch = {{ .isHybridGPU }}
-battery_auto_switch_mode = "integrated"
-external_display_auto_switch = false
+# battery_auto_switch_mode is the mode used on AC (battery is hardcoded to integrated).
+# Must be hybrid, or the dGPU (and the HDMI/DP ports wired to it) is blocked on every boot.
+battery_auto_switch = true
+battery_auto_switch_mode = "hybrid"
+# on battery, temporarily go hybrid while a monitor is plugged into a dGPU-wired port
+external_display_auto_switch = true

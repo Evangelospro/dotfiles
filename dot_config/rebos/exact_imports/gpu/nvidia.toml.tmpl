@@ -13,7 +13,9 @@ items = [
     # "nvenc",
     "egl-wayland",
     "nvtop",
+{{- if .isHybridGPU }}
     "cardwire",
+{{- end }}
 ]
 
 
@@ -22,5 +24,7 @@ items = [
     "nvidia-suspend",
     "nvidia-hibernate",
     "nvidia-resume",
+{{- if .isHybridGPU }}
     "cardwired",
+{{- end }}
 ]

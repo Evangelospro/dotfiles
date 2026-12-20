@@ -4,7 +4,6 @@ imports = [
     "applications/editors",
     "applications/image",
     "applications/music",
-    "applications/note_taking",
     "applications/office",
     "applications/recording",
     "applications/screenshotting",
