@@ -16,3 +16,8 @@ items = [
     "gvfs-smb",
     "gvfs-mtp",
 ]
+
+[managers.systemd-system]
+items = [
+    "fstrim.timer",
+]
