@@ -13,9 +13,9 @@ items = [
     # "nvenc",
     "egl-wayland",
     "nvtop",
-{{- if .isHybridGPU }}
-    "cardwire",
-{{- end }}
+    {{- if .isHybridGPU }}
+    "cardwire-bin",
+    {{- end }}
 ]
 
 
