@@ -80,7 +80,16 @@ hl.bind(MOD .. " + up", hl.dsp.window.move({ direction = "up" }), {description =
 local hs = require("hyprsplit")
 hs.config({ num_workspaces = 9 })
 for i = 1, 9 do
-    hl.bind("SUPER + " .. i, hs.dsp.focus({ workspace = i }), {description = "Switch to workspace " .. i})
+    local focus = hs.dsp.focus({ workspace = i })
+    hl.bind("SUPER + " .. i, function()
+        -- hyprsplit reads back_and_forth = 0 as true (0 is truthy in Lua), so bypass it on the current workspace
+        local ws = hl.get_active_workspace()
+        if ws and (ws.id - 1) % 9 + 1 == i then
+            hl.dispatch(hl.dsp.focus({ workspace = ws.id }))
+        else
+            focus()
+        end
+    end, {description = "Switch to workspace " .. i})
     hl.bind("SUPER + SHIFT + " .. i, hs.dsp.window.move({ workspace = i, follow = true }), {description = "Move window to workspace " .. i})
 end
 
