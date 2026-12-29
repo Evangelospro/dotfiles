@@ -26,7 +26,6 @@
    "launcher_window": {
       "material": "none",
       "layer_shell": {
-         // overlay renders above fullscreen windows; "top" (default) sits below them
          "layer": "overlay"
       }
    },
