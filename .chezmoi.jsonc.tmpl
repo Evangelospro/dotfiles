@@ -13,7 +13,8 @@
 {{- $isAmdGPU := false -}}
 {{- if lookPath "lspci" -}}
 {{-   $gpus := join "\n" (regexFindAll "(?m)^.*(VGA|3D|Display).*$" (output "lspci") -1) -}}
-{{-   $isNvidiaGPU = contains "NVIDIA" $gpus -}}
+{{- /* cardwire can hide the dGPU from PCI in integrated mode, so also check for the loaded nvidia module */ -}}
+{{-   $isNvidiaGPU = or (contains "NVIDIA" $gpus) (ne (stat "/sys/module/nvidia") nil) -}}
 {{-   $isIntelGPU = contains "Intel" $gpus -}}
 {{-   $isAmdGPU = or (contains "AMD" $gpus) (contains "ATI" $gpus) -}}
 {{- else -}}
