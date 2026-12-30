@@ -5,5 +5,4 @@ items = [
     "sagemath",
     "python-numpy",
     # "rsactftool-git", TODO: find better installation method
-    "python-randcrack-git",
 ]
