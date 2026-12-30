@@ -1,6 +1,0 @@
-[managers.system]
-items = [
-    "ghostty",
-    "ghostty-terminfo",
-    "ghostty-shell-integration"
-]

@@ -1,0 +1,9 @@
+PACMAN_PACKAGES = {
+    "bridge-utils",
+    "dnsmasq",
+}
+SYSTEM_UNITS = {
+    {{- if .isLaptop }}
+    "iwd",
+    {{- end }}
+}

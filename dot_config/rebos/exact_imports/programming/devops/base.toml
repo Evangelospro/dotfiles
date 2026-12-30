@@ -1,6 +1,0 @@
-[managers.system]
-items = [
-    "ansible",
-    "ansible-core",
-    "mitogen",
-]

@@ -1,0 +1,6 @@
+PACMAN_PACKAGES = {
+    "linux",
+    {{- if not .isAsus}}
+    "linux-headers" # on asus, linux should not have nvidia drivers as ogc is the default and linux is just for backup
+    {{- end}}
+}

@@ -1,6 +1,0 @@
-[managers.system]
-items = [
-    "rlwrap",
-    "penelope-git",
-    "metasploit"
-]

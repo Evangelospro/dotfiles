@@ -1,6 +1,0 @@
-[managers.system]
-items = [
-    "xdg-ninja",
-    "xdg-user-dirs",
-    "perl-file-mimeinfo",
-]

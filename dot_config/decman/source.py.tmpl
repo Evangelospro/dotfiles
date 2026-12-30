@@ -1,0 +1,407 @@
+from pathlib import Path
+import pwd
+import re
+import runpy
+import socket
+import stat
+import subprocess
+from urllib.parse import urlsplit
+
+import decman
+from decman import File
+from decman.extras.users import Group, UserManager
+
+
+CONFIG_DIR = Path.cwd()
+HOME = CONFIG_DIR.parent.parent
+USERNAME = HOME.name
+PACKAGE_DIR = CONFIG_DIR / "packages"
+
+{{- $imports := list
+    "core_packages"
+    "networking"
+    "programming"
+    "toolkits"
+    "utils"
+    "docker"
+    "dotfiles"
+    "file_managment"
+    "fonts"
+    "git"
+    "packaging"
+    "rdp"
+    "shell"
+    "themes"
+    "vpns"
+    "xdg"
+    "downloaders"
+-}}
+{{- if .isPersonal -}}
+{{- $imports = append $imports "applications/password_manager" -}}
+{{- end -}}
+{{- if not .isHeadless -}}
+{{- $imports = append $imports "printing" -}}
+{{- $imports = append $imports "hyprland" -}}
+{{- $imports = append $imports "applications" -}}
+{{- end -}}
+{{- if .isAsus -}}
+{{- $imports = append $imports "asus" -}}
+{{- end -}}
+{{- if .isIntelGPU -}}
+{{- $imports = append $imports "gpu/intel" -}}
+{{- end -}}
+{{- if .isAmdGPU -}}
+{{- $imports = append $imports "gpu/amd" -}}
+{{- end -}}
+{{- if .isNvidiaGPU -}}
+{{- $imports = append $imports "gpu/nvidia" -}}
+{{- end -}}
+{{- if .isHacking -}}
+{{- $imports = append $imports "hacking" -}}
+{{ end }}
+
+PACKAGES = set()
+SYSTEM_UNITS = set()
+USER_UNITS = set()
+GROUPS = {"input", "users", "seat", "video"}
+PIP_PACKAGES = set()
+PYPY_PIP_PACKAGES = set()
+UV_TOOLS = set()
+GEM_PACKAGES = set()
+
+
+PACKAGE_MODULES = {{ $imports | toJson }}
+
+if socket.gethostname() == "ELARCH-F15":
+    PACKAGE_MODULES.append("virtualisation/virtualbox")
+    PACKAGES.update({"ocrmypdf", "github-copilot-cli", "python-fuse", "seadrive-daemon"})
+    USER_UNITS.update({"bitwarden-desktop", "seadrive"})
+
+LOADED_MODULES = set()
+PENDING_MODULES = list(PACKAGE_MODULES)
+while PENDING_MODULES:
+    package_module = PENDING_MODULES.pop()
+    if package_module in LOADED_MODULES:
+        continue
+    LOADED_MODULES.add(package_module)
+    module = runpy.run_path(str(PACKAGE_DIR / f"{package_module}.py"))
+    PACKAGES.update(module.get("PACMAN_PACKAGES", set()))
+    SYSTEM_UNITS.update(module.get("SYSTEM_UNITS", set()))
+    USER_UNITS.update(module.get("USER_UNITS", set()))
+    GROUPS.update(module.get("GROUPS", set()))
+    PIP_PACKAGES.update(module.get("PIP_PACKAGES", set()))
+    PYPY_PIP_PACKAGES.update(module.get("PYPY_PIP_PACKAGES", set()))
+    UV_TOOLS.update(module.get("UV_TOOLS", set()))
+    GEM_PACKAGES.update(module.get("GEM_PACKAGES", set()))
+    PENDING_MODULES.extend(module.get("IMPORTS", []))
+
+PYPY_PIP_PACKAGES.add("pip")
+if PYPY_PIP_PACKAGES:
+    PACKAGES.add("pypy3")
+if UV_TOOLS:
+    PACKAGES.add("uv")
+if GEM_PACKAGES:
+    PACKAGES.add("ruby")
+
+repo_packages = set(
+    subprocess.run(
+        ["pacman", "-Slq"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.splitlines()
+)
+decman.pacman.packages |= PACKAGES & repo_packages
+decman.aur.packages |= PACKAGES - repo_packages
+
+
+SYSTEMD_SUFFIXES = (
+    ".service",
+    ".socket",
+    ".timer",
+    ".path",
+    ".target",
+    ".mount",
+    ".automount",
+    ".slice",
+)
+SYSTEMD_UNIT_NAMES = set()
+for unit in SYSTEM_UNITS:
+    SYSTEMD_UNIT_NAMES.add(unit if unit.endswith(SYSTEMD_SUFFIXES) else f"{unit}.service")
+decman.systemd.enabled_units |= SYSTEMD_UNIT_NAMES
+
+USER_UNIT_NAMES = set()
+for unit in USER_UNITS:
+    USER_UNIT_NAMES.add(unit if unit.endswith(SYSTEMD_SUFFIXES) else f"{unit}.service")
+decman.systemd.enabled_user_units.setdefault(USERNAME, set()).update(USER_UNIT_NAMES)
+
+user_manager = UserManager()
+for group in sorted(GROUPS):
+    user_manager.add_group(Group(group))
+    user_manager.add_user_to_group(USERNAME, group)
+decman.modules += [user_manager]
+
+system_source = HOME / ".config" / "system"
+if not system_source.is_dir():
+    raise FileNotFoundError(f"System configuration directory does not exist: {system_source}")
+
+for source_file in system_source.rglob("*"):
+    if source_file.is_symlink():
+        target_file = "/" + source_file.relative_to(system_source).as_posix()
+        decman.symlinks[target_file] = str(source_file.resolve())
+    elif source_file.is_file():
+        target_file = "/" + source_file.relative_to(system_source).as_posix()
+        decman.files[target_file] = File(
+            source_file=str(source_file),
+            bin_file=True,
+            permissions=stat.S_IMODE(source_file.stat().st_mode),
+        )
+
+{{- if .isHacking }}
+decman.symlinks["/usr/share/wordlists/rockyou.txt"] = (
+    "/usr/share/seclists/Passwords/Leaked-Databases/rockyou.txt"
+)
+{{- end }}
+
+
+class SystemSetup(decman.Module):
+    def __init__(
+        self,
+        username: str,
+        pypy_pip_packages: set[str],
+        pip_packages: set[str],
+        uv_tools: set[str],
+        gem_packages: set[str],
+    ) -> None:
+        super().__init__("system-setup")
+        self.username = username
+        self.pypy_pip_packages = pypy_pip_packages
+        self.pip_packages = pip_packages
+        self.uv_tools = uv_tools
+        self.gem_packages = gem_packages
+
+    def after_update(self, store) -> None:
+        import json
+        import pwd
+        import re
+        import shutil
+        import subprocess
+        from pathlib import Path
+        from urllib.parse import urlsplit
+
+        user_home = Path(pwd.getpwnam(self.username).pw_dir)
+        system_path = "/usr/local/bin:/usr/bin:/bin"
+        user_environment = {
+            "HOME": str(user_home),
+            "USER": self.username,
+            "LOGNAME": self.username,
+            "PATH": f"{user_home / '.local/bin'}:{system_path}",
+            "PYTHONUSERBASE": str(user_home / ".local"),
+            "XDG_CACHE_HOME": str(user_home / ".cache"),
+            "XDG_CONFIG_HOME": str(user_home / ".config"),
+            "XDG_DATA_HOME": str(user_home / ".local/share"),
+            "XDG_STATE_HOME": str(user_home / ".local/state"),
+            "UV_CACHE_DIR": str(user_home / ".cache/uv"),
+            "UV_TOOL_BIN_DIR": str(user_home / ".local/bin"),
+            "UV_TOOL_DIR": str(user_home / ".local/share/uv/tools"),
+        }
+
+        def system_executable(name: str) -> str:
+            executable = shutil.which(name, path=system_path)
+            if executable is None:
+                raise FileNotFoundError(f"{name} executable not found in the system PATH")
+            return executable
+
+        def run_as_user(executable: str, *args, extra_environment=None, **kwargs):
+            environment = user_environment | (extra_environment or {})
+            kwargs.setdefault("check", True)
+            return subprocess.run(
+                [
+                    "runuser",
+                    "--user",
+                    self.username,
+                    "--",
+                    "/usr/bin/env",
+                    "-u",
+                    "GEM_HOME",
+                    "-u",
+                    "GEM_PATH",
+                    *(f"{name}={value}" for name, value in environment.items()),
+                    executable,
+                    *args,
+                ],
+                cwd=user_home,
+                **kwargs,
+            )
+
+        def package_name(package: str) -> str:
+            if package.startswith("git+"):
+                package = package[4:]
+            path = urlsplit(package.split("#", 1)[0]).path
+            return Path(path).stem if path else package
+
+        def normalized_package_name(package: str) -> str:
+            return re.sub(r"[-_.]+", "-", package).lower()
+
+        def reconcile_tools(key: str, desired: set[str], install, remove, is_installed) -> None:
+            store.ensure(key, [])
+            previous = set(store[key])
+            for package in sorted(previous - desired):
+                if is_installed(package):
+                    remove(package)
+            for package in sorted(desired):
+                if not is_installed(package):
+                    install(package)
+            store[key] = sorted(desired)
+
+        if self.pypy_pip_packages:
+            pypy_executable = system_executable("pypy3")
+            pypy_pip = run_as_user(
+                pypy_executable,
+                "-m",
+                "pip",
+                "--version",
+                check=False,
+                capture_output=True,
+            )
+            if pypy_pip.returncode:
+                run_as_user(pypy_executable, "-m", "ensurepip", "--user")
+
+        store.ensure("pip_packages", [])
+        previous_pip_packages = set(store["pip_packages"])
+        if self.pip_packages or previous_pip_packages:
+            python_executable = system_executable("python")
+            installed_user_pip_packages = {
+                normalized_package_name(package["name"])
+                for package in json.loads(
+                    run_as_user(
+                        python_executable,
+                        "-m",
+                        "pip",
+                        "list",
+                        "--user",
+                        "--format=json",
+                        capture_output=True,
+                        text=True,
+                    ).stdout
+                )
+            }
+
+            def install_user_pip_package(package: str) -> None:
+                run_as_user(
+                    python_executable,
+                    "-m",
+                    "pip",
+                    "install",
+                    "--user",
+                    "--break-system-packages",
+                    package,
+                )
+                installed_user_pip_packages.add(
+                    normalized_package_name(package_name(package))
+                )
+
+            def remove_user_pip_package(package: str) -> None:
+                run_as_user(
+                    python_executable,
+                    "-m",
+                    "pip",
+                    "uninstall",
+                    "--break-system-packages",
+                    "-y",
+                    package_name(package),
+                )
+                installed_user_pip_packages.discard(
+                    normalized_package_name(package_name(package))
+                )
+
+            reconcile_tools(
+                "pip_packages",
+                self.pip_packages,
+                install_user_pip_package,
+                remove_user_pip_package,
+                lambda package: normalized_package_name(
+                    package_name(package)
+                ) in installed_user_pip_packages,
+            )
+        if self.uv_tools:
+            uv_executable = system_executable("uv")
+            reconcile_tools(
+                "uv_tools",
+                self.uv_tools,
+                lambda package: run_as_user(uv_executable, "tool", "install", package),
+                lambda package: run_as_user(
+                    uv_executable, "tool", "uninstall", package_name(package)
+                ),
+                lambda package: bool(
+                    re.search(
+                        rf"(?im)^{re.escape(package_name(package))}(?:\s|$)",
+                        run_as_user(
+                            uv_executable, "tool", "list", capture_output=True, text=True
+                        ).stdout,
+                    )
+                ),
+            )
+        if self.gem_packages:
+            gem_executable = system_executable("gem")
+            user_gem_home = run_as_user(
+                gem_executable, "env", "user_gemhome", capture_output=True, text=True
+            ).stdout.strip()
+            if not user_gem_home or not Path(user_gem_home).is_relative_to(user_home):
+                raise ValueError(f"Invalid user gem directory: {user_gem_home!r}")
+            gem_environment = {
+                "GEM_HOME": user_gem_home,
+                "GEM_PATH": user_gem_home,
+                "PATH": f"{user_home / '.local/bin'}:{user_gem_home}/bin:{system_path}",
+            }
+
+            def run_user_gem(*args, **kwargs):
+                return run_as_user(
+                    gem_executable, *args, extra_environment=gem_environment, **kwargs
+                )
+
+            reconcile_tools(
+                "gem_packages",
+                self.gem_packages,
+                lambda package: run_user_gem("install", package),
+                lambda package: run_user_gem(
+                    "uninstall", "-aIx", package_name(package)
+                ),
+                lambda package: run_user_gem(
+                    "list",
+                    "-i",
+                    package_name(package),
+                    check=False,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                ).returncode
+                == 0,
+            )
+
+        subprocess.run(
+            ["runuser", "-u", self.username, "--", "xdg-user-dirs-update"], check=True
+        )
+
+        java_status = subprocess.run(
+            ["archlinux-java", "status"], check=True, capture_output=True, text=True
+        ).stdout
+        java_environments = re.findall(r"^\s*(java-\S+)", java_status, re.MULTILINE)
+        if java_environments:
+            latest_java = subprocess.run(
+                ["sort", "-V"],
+                input="\n".join(java_environments),
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout.splitlines()[-1]
+            if not any("(default)" in line and latest_java in line for line in java_status.splitlines()):
+                subprocess.run(["archlinux-java", "set", latest_java], check=True)
+
+        user_shell = pwd.getpwnam(self.username).pw_shell
+        if user_shell != "/bin/zsh":
+            subprocess.run(["chsh", "-s", "/bin/zsh", self.username], check=True)
+
+
+decman.modules += [
+    SystemSetup(USERNAME, PYPY_PIP_PACKAGES, PIP_PACKAGES, UV_TOOLS, GEM_PACKAGES)
+]

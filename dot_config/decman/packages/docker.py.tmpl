@@ -1,0 +1,17 @@
+PACMAN_PACKAGES = {
+    "docker",
+    "docker-buildx",
+    "docker-rootless-extras",
+    "passt",
+    {{- if .isNvidiaGPU }}
+    "nvidia-container-toolkit",
+    {{- end }}
+    "docker-compose",
+    "fuse-overlayfs",
+}
+SYSTEM_UNITS = {
+    "docker.socket", # avoid docker.service as that starts the daemon, while socket just listens until docker is needed on demand
+}
+USER_UNITS = {
+    "docker",
+}

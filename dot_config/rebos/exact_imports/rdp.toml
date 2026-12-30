@@ -1,7 +1,0 @@
-[managers.system]
-items = [
-    "remmina",
-    "freerdp",
-    "libvncserver",
-    "spice-gtk"
-]

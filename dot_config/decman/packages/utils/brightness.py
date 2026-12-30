@@ -1,0 +1,3 @@
+PACMAN_PACKAGES = {
+    "brightnessctl",
+}

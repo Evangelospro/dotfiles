@@ -27,8 +27,7 @@ There are a few main components to this project:
 - [chezmoi](https://www.chezmoi.io/) - Chezmoi takes cares of the dotfiles and the configuration of the system. It is a tool that helps you manage your personal configuration files across multiple machines.
   Chezmoi is needed to apply the dotfiles and this repo follows chezmois structure
 
-- [rebos](https://gitlab.com/Oglo12/rebos) - Rebos (Re)(B)uild(Os) is a neat command line tool that essentially adds nix-like reproduction to arch-based systems. It is a tool that helps you manage your system and install packages.
-  To see the full list of packages that are installed and managed by rebos, you can check the [packages](https://github.com/Evangelospro/dotfiles/tree/main/dot_config/rebos)
+- [decman](https://github.com/kiviktnm/decman) - A declarative package and configuration manager for Arch Linux. The package manifest is organized in [Python modules](dot_config/decman/packages), and decman also applies the system configuration files staged by chezmoi.
 
 ## How to apply
 
@@ -53,6 +52,8 @@ There are a few main components to this project:
 
 ### Applying
 
+Decman reconciles explicitly installed packages with the manifest, so review the dry-run output before the first apply; undeclared packages may be removed.
+
 ```bash
 sudo pacman -S chezmoi
 GITHUB_USERNAME=Evangelospro # Change this to your own github username with the forked template
@@ -60,10 +61,8 @@ git clone https://github.com/$GITHUB_USERNAME/dotfiles ~/.local/share/chezmoi
 chezmoi init
 chezmoi apply -v
 
-rebos setup
-rebos config init
-rebos gen commit init
-rebos gen current build
+sudo decman --dry-run --source "$HOME/.config/decman/source.py" # Preview package and file changes
+sudo decman --source "$HOME/.config/decman/source.py"
 
 nwg-displays
 ```
@@ -315,4 +314,4 @@ An already setup android emulator can be started from the launcher using the [an
 
 - [Arch Linux](https://archlinux.org/)
 - [Chezmoi](https://www.chezmoi.io/)
-- [Rebos](https://gitlab.com/Oglo12/rebos)
+- [decman](https://github.com/kiviktnm/decman)

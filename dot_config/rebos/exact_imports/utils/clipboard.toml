@@ -1,7 +1,0 @@
-[managers.system]
-items = [
-    "wl-clipboard",
-    "xclip",
-    "cliphist",
-    "clipnotify",
-]

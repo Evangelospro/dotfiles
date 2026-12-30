@@ -1,8 +1,0 @@
-[managers.system]
-items = []
-
-[managers.uvx]
-items = [
-    # "ghunt",
-    "git-dumper"
-]

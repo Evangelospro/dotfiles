@@ -1,0 +1,8 @@
+PACMAN_PACKAGES = {
+    "networkmanager",
+}
+SYSTEM_UNITS = {
+    {{- if .isLaptop }}
+    "NetworkManager",
+    {{- end }}
+}

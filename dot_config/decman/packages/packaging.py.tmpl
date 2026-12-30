@@ -1,0 +1,18 @@
+PACMAN_PACKAGES = {
+    "decman",
+    {{- if eq .osID "linux-arch" }}
+    "paru-bin",
+    "pacman-static",
+    "pacman-contrib",
+    "rate-mirrors-bin",
+    "downgrade",
+    # hooks
+    "pacman-cleanup-hook",
+    "reboot-arch-btw",
+    "kernel-modules-hook",
+    {{- end }}
+}
+SYSTEM_UNITS = {
+    "paccache.timer",
+    "linux-modules-cleanup"
+}

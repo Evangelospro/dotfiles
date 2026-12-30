@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+{{ if eq .osID "linux-arch" -}}
+if ! command -v decman >/dev/null 2>&1; then
+    sudo pacman -S --needed --noconfirm base-devel git
+    build_dir="$(mktemp -d)"
+    trap 'rm -rf -- "$build_dir"' EXIT
+    git clone --depth 1 https://aur.archlinux.org/decman.git "$build_dir/decman"
+    (
+        cd "$build_dir/decman"
+        makepkg -si --noconfirm
+    )
+fi
+{{ end -}}

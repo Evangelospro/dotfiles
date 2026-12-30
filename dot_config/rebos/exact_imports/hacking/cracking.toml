@@ -1,8 +1,0 @@
-[managers.system]
-items = [
-    "hashcat",
-    "hashcat-utils",
-    "john",
-    "cewl-git",
-    "bkcrack-bin",
-]

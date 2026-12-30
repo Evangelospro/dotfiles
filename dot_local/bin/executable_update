@@ -35,8 +35,8 @@ if [ "$location_changed" -eq 1 ]; then
     echo "$current_location" > "$location_file"
 fi
 
-if command -v rebos &>/dev/null; then
-    rebos managers upgrade --sync
+if command -v decman &>/dev/null; then
+    sudo decman --source "$HOME/.config/decman/source.py"
 elif command -v paru &>/dev/null; then
     paru -Syu
 elif command -v yay &>/dev/null; then

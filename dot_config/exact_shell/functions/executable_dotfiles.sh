@@ -1,20 +1,8 @@
-# REBOS
+# DECMAN
 function rebuild(){
-    rebos gen current build
+    sudo decman --source "$HOME/.config/decman/source.py"
 }
 
-function rebuild-clean(){
-    echo "Removing ~/.local/state/rebos"
-    rm -rf ~/.local/state/rebos
-    rebos setup
-    recommit "Rebuild clean"
-    rebuild
-}
-
-function recommit(){
-    if [ -z "$1" ]; then
-        rebos gen commit "$(date +'%Y-%m-%d %H:%M:%S')"
-        return
-    fi
-    rebos gen commit "$@"
+function rebuild-diff(){
+    sudo decman --dry-run --source "$HOME/.config/decman/source.py"
 }

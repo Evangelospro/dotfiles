@@ -1,0 +1,17 @@
+IMPORTS = [
+    "hacking/web",
+    "hacking/active_directory",
+    "hacking/bruteforcing",
+    "hacking/cracking",
+    "hacking/forensics",
+    "hacking/crypto",
+    "hacking/networking",
+    "hacking/osint",
+    "hacking/pwn",
+    "hacking/reverse_engineering",
+    "hacking/shell_handlers",
+    "hacking/wordlists",
+    "hacking/stego",
+    "hacking/mobile",
+    "hacking/hardware",
+]

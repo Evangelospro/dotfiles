@@ -1,6 +1,0 @@
-[managers.system]
-items = [
-  "rust",
-  "rust-analyzer",
-  "rust-src",
-]

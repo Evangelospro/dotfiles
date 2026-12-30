@@ -1,0 +1,117 @@
+PACMAN_PACKAGES = {
+    "ntpsec", # network time (idk why arch doesn't have this by default...)
+    "tzupdate", # update timezones based on geoip
+    "mkinitcpio-numlock", # enable numlock on boot
+    "intel-ucode",
+    "zram-generator",
+    {{- if and .isLaptop .isIntelCPU }}
+    "thermald",
+    {{- end }}
+    {{- if not .isAsus }}
+    "amd-ucode",
+    {{- end }}
+    "mesa-utils",
+    "fwupd",
+    "fwupd-efi",
+    "e2fsprogs",
+    "efibootmgr",
+    {{- if .isAsus }}
+    "linux-ogc",
+    "linux-ogc-headers",
+    {{- else }}
+    "linux",
+    "linux-headers",
+    {{- end }}
+    "linux-atm",
+    "linux-firmware",
+    "linux-firmware-marvell",
+    "sof-firmware",
+    "binder_linux-dkms",
+    "lld",
+    "llvm",
+    "udisks2",
+    "parted",
+    "zip",
+    "unzip",
+    "7zip",
+    "clang",
+    "gcc",
+    "alsa-utils",
+    "b43-fwcutter",
+    "base",
+    "bind",
+    "brltty",
+    "cryptsetup",
+    "darkhttpd",
+    "ddrescue",
+    "dhclient",
+    "dhcpcd",
+    "diffutils",
+    "dmidecode",
+    "dmraid",
+    "dosfstools",
+    "edk2-shell",
+    "espeakup",
+    "ethtool",
+    "exfatprogs",
+    "f2fs-tools",
+    "fatresize",
+    "fsarchiver",
+    "openbsd-netcat",
+    "gpart",
+    "gpm",
+    "gptfdisk",
+    "limine",
+    "hdparm",
+    "hyperv",
+    "irssi",
+    "iw",
+    "iwd",
+    "jfsutils",
+    "jgmenu",
+    "less",
+    "lftp",
+    "libfido2",
+    "libusb-compat",
+    "livecd-sounds",
+    "lsscsi",
+    "lvm2",
+    "man-db",
+    "inetutils",
+    "base-devel",
+    "appmenu-gtk-module",
+    "parallel",
+    "rsync",
+    "sshpass",
+    "gnome-ssh-askpass4-git",
+    "volumectl",
+    "limine",
+    "limine-mkinitcpio-hook",
+    # BTRFS
+    "snapper",
+    "snap-pac",
+    "btrfs-progs",
+    "btrfsmaintenance",
+    "btrfs-assistant",
+    "limine-snapper-sync",
+    "snap-pac",
+    {{- if .isLaptop }}
+    "power-profiles-daemon",
+    {{- end }}
+}
+SYSTEM_UNITS = {
+    "ntpd", # idk why arch doesn't have this by default
+    "plocate-updatedb.timer",
+    "bluetooth",
+    "limine-snapper-sync",
+    "snapper-cleanup.timer",
+    "btrfs-balance.timer",
+    "btrfs-scrub.timer",
+    "btrfsmaintenance-refresh.path",
+    {{- if and .isLaptop .isIntelCPU }}
+    "thermald",
+    {{- end }}
+    {{- if .isLaptop }}
+    "power-profiles-daemon",
+    {{- end }}
+}

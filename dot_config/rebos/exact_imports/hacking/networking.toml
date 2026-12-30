@@ -1,7 +1,0 @@
-[managers.system]
-items = [
-    "aircrack-ng",
-    "nmap",
-    "rustscan",
-    "python-scapy"
-]

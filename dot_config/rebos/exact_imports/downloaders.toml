@@ -1,5 +1,0 @@
-[managers.system]
-items = [
-    "yt-dlp",
-    "yt-dlp-ejs"
-]

@@ -1,0 +1,26 @@
+PACMAN_PACKAGES = {
+    # use either nvidia-open-dkms or nvidia-dkms (if your your graphics card is not supported)
+    "nvidia-open-dkms",
+    "libva-nvidia-driver",
+    "libva-utils",
+    "nvidia-utils",
+    "nvidia-settings",
+    "opencl-nvidia",
+    "cuda",
+    # "cudnn",
+    # "cuda-tools",
+    # "nvenc",
+    "egl-wayland",
+    "nvtop",
+    {{- if .isHybridGPU }}
+    "cardwire-bin",
+    {{- end }}
+}
+SYSTEM_UNITS = {
+    "nvidia-suspend",
+    "nvidia-hibernate",
+    "nvidia-resume",
+    {{- if .isHybridGPU }}
+    "cardwired",
+    {{- end }}
+}

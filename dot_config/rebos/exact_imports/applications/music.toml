@@ -1,6 +1,0 @@
-[managers.system]
-items = [
-    # "spotify",
-    "pear-desktop-bin",
-    "playerctl",
-]

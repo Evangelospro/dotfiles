@@ -1,7 +1,0 @@
-[managers.system]
-items = [
-    "jnv",
-    "jaq", # faster than jq
-    "ripgrep",
-    "ripgrep-all"
-]
