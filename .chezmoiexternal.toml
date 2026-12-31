@@ -24,7 +24,6 @@
 [".config/hypr/hyprsplit"]
     type = "git-repo"
     url = "https://github.com/shezdy/hyprsplit"
-    branch = "main"
 
 {{- if (and .isHacking .isLinux) }}
 # HACKING

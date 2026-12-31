@@ -35,30 +35,15 @@ PACKAGE_DIR = CONFIG_DIR / "packages"
     "vpns"
     "xdg"
     "downloaders"
--}}
-{{- if .isPersonal -}}
-{{- $imports = append $imports "applications/password_manager" -}}
-{{- end -}}
-{{- if not .isHeadless -}}
-{{- $imports = append $imports "printing" -}}
-{{- $imports = append $imports "hyprland" -}}
-{{- $imports = append $imports "applications" -}}
-{{- end -}}
-{{- if .isAsus -}}
-{{- $imports = append $imports "asus" -}}
-{{- end -}}
-{{- if .isIntelGPU -}}
-{{- $imports = append $imports "gpu/intel" -}}
-{{- end -}}
-{{- if .isAmdGPU -}}
-{{- $imports = append $imports "gpu/amd" -}}
-{{- end -}}
-{{- if .isNvidiaGPU -}}
-{{- $imports = append $imports "gpu/nvidia" -}}
-{{- end -}}
-{{- if .isHacking -}}
-{{- $imports = append $imports "hacking" -}}
-{{ end }}
+}}
+
+isPersonal = {{.isPersonal | toJson | title}}
+isHeadless = {{.isHeadless | toJson | title}}
+isAsus = {{.isAsus | toJson | title}}
+isIntelGPU = {{.isIntelGPU | toJson | title}}
+isAmdGPU = {{.isAmdGPU | toJson | title}}
+isNvidiaGPU = {{.isNvidiaGPU | toJson | title}}
+isHacking = {{.isHacking | toJson | title}}
 
 PACKAGES = set()
 SYSTEM_UNITS = set()
@@ -72,10 +57,27 @@ GEM_PACKAGES = set()
 
 PACKAGE_MODULES = {{ $imports | toJson }}
 
+if isPersonal:
+    PACKAGE_MODULES.append("applications/password_manager")
+    PACKAGES.update({"ocrmypdf", "github-copilot-cli", "python-fuse", "seadrive-daemon"})
+    USER_UNITS.update({"seadrive"})
+if not isHeadless:
+    PACKAGE_MODULES.append("printing")
+    PACKAGE_MODULES.append("hyprland")
+    PACKAGE_MODULES.append("applications")
+if isAsus:
+    PACKAGE_MODULES.append("asus")
+if isIntelGPU:
+    PACKAGE_MODULES.append("gpu/intel")
+if isAmdGPU:
+    PACKAGE_MODULES.append("gpu/amd")
+if isNvidiaGPU:
+    PACKAGE_MODULES.append("gpu/nvidia")
+if isHacking:
+    PACKAGE_MODULES.append("hacking")
+
 if socket.gethostname() == "ELARCH-F15":
     PACKAGE_MODULES.append("virtualisation/virtualbox")
-    PACKAGES.update({"ocrmypdf", "github-copilot-cli", "python-fuse", "seadrive-daemon"})
-    USER_UNITS.update({"bitwarden-desktop", "seadrive"})
 
 LOADED_MODULES = set()
 PENDING_MODULES = list(PACKAGE_MODULES)
